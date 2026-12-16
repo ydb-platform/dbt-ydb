@@ -16,6 +16,7 @@ from ydb import BaseRequestSettings
 from typing import Any, Optional, Tuple, TYPE_CHECKING
 
 from .__version__ import version as YDB_DBT_VERSION
+from .retries import RetryConfig
 
 if TYPE_CHECKING:
     import agate
@@ -45,8 +46,13 @@ class YDBCredentials(Credentials):
     service_account_credentials_file: Optional[str] = None
 
     root_certificates_path: Optional[str] = None
+    retry: Optional[RetryConfig] = None
 
     _ALIASES = {"dbname": "database", "pass": "password", "user": "username"}
+
+    def __post_init__(self):
+        if self.retry is not None:
+            self.retry.validate_values()
 
     @property
     def type(self):
@@ -141,6 +147,8 @@ class YDBConnectionManager(SQLConnectionManager):
                     .with_timeout(31536000)
                 )
             handle.set_ydb_request_settings(request_settings)
+            if credentials.retry is not None:
+                handle.set_ydb_retry_settings(credentials.retry.to_settings())
             logger.debug("Connect success")
             connection.state = "open"
             connection.handle = handle

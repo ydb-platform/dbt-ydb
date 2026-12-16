@@ -38,7 +38,7 @@ pip install dbt-ydb
 
 ### Profile Configuration
 
-To configure YDB connection, fill `profile.yml` file as below:
+Configure the YDB connection in `profiles.yml` as shown below.
 
 ```
 profile_name:
@@ -63,6 +63,47 @@ profile_name:
       # Service Account Credentials
       service_account_credentials_file: [<empty string>]
 ```
+
+#### Query retries
+
+Add an optional `retry` block to a target in `profiles.yml` to tune how the YDB
+Python SDK retries SQL statements on that connection.
+
+```yaml
+profile_name:
+  target: dev
+  outputs:
+    dev:
+      type: ydb
+      host: localhost
+      port: 2136
+      database: /local
+      retry:
+        max_retries: 15
+        fast_backoff:
+          initial_delay: 1
+          max_delay: 30
+        slow_backoff:
+          initial_delay: 2
+          max_delay: 60
+```
+
+Each of the three settings is optional. Omitted settings keep their SDK defaults.
+
+- `max_retries` counts retries after the first attempt. Set it to `0` for one attempt.
+- `fast_backoff` controls delays for errors such as `UNAVAILABLE`.
+- `slow_backoff` controls delays for errors such as `OVERLOADED`.
+
+Each configured backoff requires both delays in seconds. Fractional seconds are
+allowed. The delay limit starts at `initial_delay` and doubles up to `max_delay`.
+Both must be positive and `max_delay` must be at least `initial_delay`. The SDK
+randomizes each pause between half the current limit and the full limit.
+
+See [Handling errors](https://ydb.tech/docs/en/reference/ydb-sdk/error_handling?version=main)
+for the YDB SDK retry rules and backoff strategies.
+
+These settings apply to SQL statements, including writes and DDL.
+They do not restart a dbt model or change retries inside external data sources.
 
 ### Model Configuration
 

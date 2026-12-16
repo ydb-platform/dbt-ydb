@@ -1,3 +1,5 @@
+* Configure the YDB SDK retry count and fast and slow backoff delays in `profiles.yml`
+
 ## 0.0.18 ##
 * Allow incremental staging tables to override table `WITH` options with `tmp_` model settings
 
