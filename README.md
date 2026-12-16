@@ -99,8 +99,10 @@ allowed. The delay limit starts at `initial_delay` and doubles up to `max_delay`
 Both must be positive and `max_delay` must be at least `initial_delay`. The SDK
 randomizes each pause between half the current limit and the full limit.
 
-The SDK still decides which errors to retry. For example, `BAD_REQUEST` fails
-immediately. These settings apply to SQL statements, including writes and DDL.
+See [Handling errors](https://ydb.tech/docs/en/reference/ydb-sdk/error_handling?version=main)
+for the YDB SDK retry rules and backoff strategies.
+
+These settings apply to SQL statements, including writes and DDL.
 They do not restart a dbt model or change retries inside external data sources.
 
 ### Model Configuration
