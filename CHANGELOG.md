@@ -1,3 +1,4 @@
+## 0.0.19 ##
 * Configure the YDB SDK retry count and fast and slow backoff delays in `profiles.yml`
 
 ## 0.0.18 ##
