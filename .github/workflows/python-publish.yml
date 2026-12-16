@@ -40,14 +40,14 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v7
       with:
         token: ${{ secrets.YDB_PLATFORM_BOT_TOKEN_REPO }}
 
     - name: Set up Python
-      uses: actions/setup-python@v3
+      uses: actions/setup-python@v7
       with:
-        python-version: '3.9'
+        python-version: '3.12'
 
     - name: Install dependencies
       run: |
@@ -57,21 +57,24 @@ jobs:
     - name: read changelog
       id: read-changelog
       run: |
-        CHANGELOG=$(cat $CHANGELOG_FILE | sed -e '/^## .*$/,$d')
-        echo "CHANGELOG<<CHANGELOGEOF_MARKER" >> $GITHUB_ENV
-        echo "$CHANGELOG" >> $GITHUB_ENV
-        echo "CHANGELOGEOF_MARKER" >> $GITHUB_ENV
-        echo "# Changelog" >> $GITHUB_STEP_SUMMARY
-        echo "$CHANGELOG" >> $GITHUB_STEP_SUMMARY
-
+        CHANGELOG=$(sed -e '/^## .*$/,$d' "$CHANGELOG_FILE")
+        {
+          echo "CHANGELOG<<CHANGELOGEOF_MARKER"
+          echo "$CHANGELOG"
+          echo "CHANGELOGEOF_MARKER"
+        } >> "$GITHUB_ENV"
+        {
+          echo "# Changelog"
+          echo "$CHANGELOG"
+        } >> "$GITHUB_STEP_SUMMARY"
 
     - name: Increment version
       id: increment-version
       run: |
-        NEW_VERSION=$(python3 ./.github/scripts/increment_version.py --inc-type=$VERSION_CHANGE --beta=$WITH_BETA)
-        echo new version: $NEW_VERSION
-        echo "NEW_VERSION=$NEW_VERSION" >> $GITHUB_OUTPUT
-        echo "New version: $NEW_VERSION" >> $GITHUB_STEP_SUMMARY
+        NEW_VERSION=$(python3 ./.github/scripts/increment_version.py --inc-type="$VERSION_CHANGE" --beta="$WITH_BETA")
+        echo "New version: $NEW_VERSION"
+        echo "NEW_VERSION=$NEW_VERSION" >> "$GITHUB_OUTPUT"
+        echo "New version: $NEW_VERSION" >> "$GITHUB_STEP_SUMMARY"
 
     - name: Install Poetry
       run: pip install poetry
@@ -93,7 +96,7 @@ jobs:
         # pre-incremented version not used for consistent changelog with release notes
         # for example changelog may be rewrited when switch from beta to release
         # and remove internal beta changes
-        LAST_TAG=$(cat $CHANGELOG_FILE | grep '^## .* ##$' | head -n 2 | tail -n 1 | cut -d ' ' -f 2)
+        LAST_TAG=$(grep '^## .* ##$' "$CHANGELOG_FILE" | head -n 2 | tail -n 1 | cut -d ' ' -f 2)
 
         git config --global user.email "robot@umbrella";
         git config --global user.name "robot";
@@ -104,12 +107,12 @@ jobs:
 
         CHANGELOG="$CHANGELOG
 
-        Full Changelog: [$LAST_TAG...$TAG](https://github.com/ydb-platform/django-ydb-backend/compare/$LAST_TAG...$TAG)"
+        Full Changelog: [$LAST_TAG...$TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$LAST_TAG...$TAG)"
         if [ "$WITH_BETA" = true ]
         then
-          gh release create --prerelease $TAG --title "$TAG" --notes "$CHANGELOG"
+          gh release create --prerelease "$TAG" --title "$TAG" --notes "$CHANGELOG"
         else
-          gh release create $TAG --title "$TAG" --notes "$CHANGELOG"
+          gh release create "$TAG" --title "$TAG" --notes "$CHANGELOG"
         fi;
 
     - name: Publish package
